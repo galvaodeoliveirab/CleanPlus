@@ -28,7 +28,13 @@ struct StartupItem: Identifiable, Sendable {
 
     var ownerName: String {
         if let ownerApp { return FileManager.default.displayName(atPath: ownerApp.path).replacingOccurrences(of: ".app", with: "") }
-        return JunkScanner.friendlyName(for: label)
+        let friendly = JunkScanner.friendlyName(for: label)
+        guard friendly == label else { return friendly }
+        // "com.google.keystone.agent" → "Google · keystone agent"
+        let parts = label.split(separator: ".").map(String.init)
+        guard parts.count >= 3, ["com", "org", "net", "io", "app", "local"].contains(parts[0]) else { return label }
+        let vendor = parts[1].prefix(1).uppercased() + parts[1].dropFirst()
+        return "\(vendor) · \(parts.dropFirst(2).joined(separator: " "))"
     }
 
     var needsAdmin: Bool { scope != .user }

@@ -119,16 +119,39 @@ final class MaintenanceModel: ObservableObject {
     }
 
     func refreshApps() {
-        heavyApps = NSWorkspace.shared.runningApplications
+        let apps = NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular && $0.processIdentifier != getpid() }
-            .map { HeavyApp(id: $0.processIdentifier, app: $0, memory: Self.footprint($0.processIdentifier)) }
+        let bundles = apps.compactMap { a in a.bundleURL.map { ($0.path + "/", a.processIdentifier) } }
+
+        // Soma os processos auxiliares (navegadores e apps Electron têm dezenas) ao app dono
+        var totals: [pid_t: Int64] = [:]
+        for pid in Self.allPIDs() {
+            guard let path = Self.path(of: pid),
+                  let owner = bundles.filter({ path.hasPrefix($0.0) }).max(by: { $0.0.count < $1.0.count }) else { continue }
+            totals[owner.1, default: 0] += Self.footprint(pid)
+        }
+        heavyApps = apps
+            .map { HeavyApp(id: $0.processIdentifier, app: $0, memory: totals[$0.processIdentifier] ?? Self.footprint($0.processIdentifier)) }
             .filter { $0.memory > 0 }
             .sorted { $0.memory > $1.memory }
             .prefix(8)
             .map { $0 }
     }
 
-    /// Memória do app como o Monitor de Atividade mostra ("Memória")
+    private static func allPIDs() -> [pid_t] {
+        let count = proc_listallpids(nil, 0)
+        guard count > 0 else { return [] }
+        var pids = [pid_t](repeating: 0, count: Int(count) + 32)
+        let n = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
+        return Array(pids.prefix(Int(max(n, 0)))).filter { $0 > 0 }
+    }
+
+    private static func path(of pid: pid_t) -> String? {
+        var buf = [CChar](repeating: 0, count: 4096)
+        return proc_pidpath(pid, &buf, UInt32(buf.count)) > 0 ? String(cString: buf) : nil
+    }
+
+    /// Memória do processo como o Monitor de Atividade mostra ("Memória")
     private static func footprint(_ pid: pid_t) -> Int64 {
         var info = rusage_info_v4()
         let r = withUnsafeMutablePointer(to: &info) {

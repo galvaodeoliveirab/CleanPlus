@@ -148,10 +148,7 @@ struct CleanupView: View {
         let all = cat.items.allSatisfy(\.selected)
         let none = !cat.items.contains(where: \.selected)
         return HStack(spacing: 12) {
-            Toggle("", isOn: Binding(get: { all }, set: { junk.setAll(cat.kind, $0) }))
-                .labelsHidden()
-                .toggleStyle(.checkbox)
-                .opacity(all || none ? 1 : 0.6)
+            TriStateCheckbox(state: all ? .on : none ? .off : .mixed) { junk.setAll(cat.kind, !all) }
             Image(systemName: cat.icon).font(.title3).foregroundStyle(Color.accentColor).frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(cat.title).fontWeight(.medium)
@@ -399,13 +396,14 @@ struct LargeFilesView: View {
                 }
                 .help(f.url.path)
             }
+            .width(min: 200, ideal: 300)
             TableColumn("Recomendação", value: \.advice.level.rawValue) { f in AdviceLabel(advice: f.advice) }
-                .width(min: 200, ideal: 280)
+                .width(min: 180, ideal: 240)
             TableColumn("Último uso", value: \.lastUsedSort) { f in
-                Text(f.lastUsed.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "—")
+                Text(f.lastUsed.map { $0.formatted(date: .numeric, time: .omitted) } ?? "—")
                     .foregroundStyle(.secondary)
             }
-            .width(100)
+            .width(80)
             TableColumn("Tamanho", value: \.size) { f in
                 Text(Bytes.format(f.size)).monospacedDigit()
             }
@@ -568,5 +566,22 @@ struct StartupView: View {
                 .controlSize(.small)
         }
         .padding(.vertical, 3)
+    }
+}
+
+/// Caixa de marcar com estado parcial (−), para grupos com só parte dos itens marcados
+struct TriStateCheckbox: View {
+    enum State { case on, off, mixed }
+    let state: State
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: state == .on ? "checkmark.square.fill" : state == .mixed ? "minus.square.fill" : "square")
+                .font(.system(size: 15))
+                .foregroundStyle(state == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
+        }
+        .buttonStyle(.plain)
+        .help(state == .on ? "Desmarcar todos" : "Marcar todos")
     }
 }
