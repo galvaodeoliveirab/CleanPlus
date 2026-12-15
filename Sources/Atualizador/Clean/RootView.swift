@@ -1,13 +1,14 @@
 import SwiftUI
 
 enum SidebarItem: String, Hashable, CaseIterable, Identifiable {
-    case overview, updates, cleanup, largeFiles, startup, maintenance
+    case overview, updates, uninstall, cleanup, largeFiles, startup, maintenance
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .overview: return "Visão geral"
         case .updates: return "Atualizações"
+        case .uninstall: return "Desinstalar"
         case .cleanup: return "Limpeza"
         case .largeFiles: return "Arquivos grandes"
         case .startup: return "Inicialização"
@@ -19,6 +20,7 @@ enum SidebarItem: String, Hashable, CaseIterable, Identifiable {
         switch self {
         case .overview: return "gauge.with.dots.needle.33percent"
         case .updates: return "arrow.down.circle"
+        case .uninstall: return "trash.square"
         case .cleanup: return "sparkles"
         case .largeFiles: return "doc.viewfinder"
         case .startup: return "power"
@@ -41,6 +43,7 @@ struct RootView: View {
                 }
                 Section("Apps") {
                     row(.updates, badge: updates.updatesCount)
+                    row(.uninstall)
                     row(.startup)
                 }
                 Section("Espaço") {
@@ -56,6 +59,7 @@ struct RootView: View {
             switch selection ?? .overview {
             case .overview: DashboardView(selection: $selection)
             case .updates: UpdatesView()
+            case .uninstall: UninstallListView()
             case .cleanup: CleanupView()
             case .largeFiles: LargeFilesView()
             case .startup: StartupView()

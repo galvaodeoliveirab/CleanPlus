@@ -8,6 +8,7 @@ struct AtualizadorApp: App {
     @StateObject private var largeFiles = LargeFilesModel()
     @StateObject private var startup = StartupModel()
     @StateObject private var maintenance = MaintenanceModel()
+    @StateObject private var usage = AppUsageModel()
 
     var body: some Scene {
         Window("Atualizador", id: "main") {
@@ -18,6 +19,7 @@ struct AtualizadorApp: App {
                 .environmentObject(largeFiles)
                 .environmentObject(startup)
                 .environmentObject(maintenance)
+                .environmentObject(usage)
         }
         .defaultSize(width: 1100, height: 720)
 
