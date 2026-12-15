@@ -1,15 +1,15 @@
 #!/bin/zsh
-# Compila e empacota o Atualizador.app em ./build
+# Compila e empacota o Clean+.app em ./build
 set -euo pipefail
 cd "$(dirname "$0")"
 
 swift build -c release
-BIN="$(swift build -c release --show-bin-path)/Atualizador"
+BIN="$(swift build -c release --show-bin-path)/CleanPlus"
 
-APP="build/Atualizador.app"
+APP="build/Clean+.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/Atualizador"
+cp "$BIN" "$APP/Contents/MacOS/CleanPlus"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
@@ -27,9 +27,12 @@ echo "Pronto: $APP"
 
 # ./build.sh --instalar → copia para /Applications (fecha a versão aberta antes)
 if [[ "${1:-}" == "--instalar" ]]; then
+  pkill -f "Clean\+.app/Contents/MacOS/CleanPlus" 2>/dev/null || true
+  # versões antigas, de quando o app se chamava Atualizador (mesmo identificador)
   pkill -f "Atualizador.app/Contents/MacOS/Atualizador" 2>/dev/null || true
   sleep 1
-  rm -rf /Applications/Atualizador.app
-  ditto "$APP" /Applications/Atualizador.app
-  echo "Instalado: /Applications/Atualizador.app"
+  [[ -d /Applications/Atualizador.app ]] && mv /Applications/Atualizador.app ~/.Trash/"Atualizador antigo $(date +%s).app"
+  rm -rf "/Applications/Clean+.app"
+  ditto "$APP" "/Applications/Clean+.app"
+  echo "Instalado: /Applications/Clean+.app"
 fi

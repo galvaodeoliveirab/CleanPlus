@@ -202,7 +202,7 @@ struct UninstallSheet: View {
                 .foregroundStyle(.secondary)
             if r.needsFullDiskAccess {
                 VStack(spacing: 8) {
-                    Text("O macOS protege as pastas de dados dos apps. Para removê-las, libere o Atualizador em Ajustes › Privacidade e Segurança › Acesso Total ao Disco e toque em “Tentar de novo”.")
+                    Text("O macOS protege as pastas de dados dos apps. Para removê-las, libere o Clean+ em Ajustes › Privacidade e Segurança › Acesso Total ao Disco e toque em “Tentar de novo”.")
                         .multilineTextAlignment(.center).font(.callout)
                     HStack {
                         Button("Liberar acesso") { FullDiskAccess.openSettings() }

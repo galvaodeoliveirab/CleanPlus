@@ -1,4 +1,4 @@
-// Desenha o ícone do Atualizador e gera Resources/AppIcon.icns
+// Desenha o ícone do Clean+ e gera Resources/AppIcon.icns
 // Uso: swift Scripts/make-icon.swift
 import AppKit
 
@@ -29,52 +29,44 @@ func draw(size: CGFloat) -> NSBitmapImageRep {
     ctx.saveGState()
     ctx.addPath(shape); ctx.clip()
     let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [
-        NSColor(red: 0.27, green: 0.78, blue: 0.62, alpha: 1).cgColor,   // verde-água (cima)
-        NSColor(red: 0.10, green: 0.42, blue: 0.86, alpha: 1).cgColor,   // azul (baixo)
+        NSColor(red: 0.36, green: 0.85, blue: 0.95, alpha: 1).cgColor,   // ciano (cima)
+        NSColor(red: 0.33, green: 0.27, blue: 0.92, alpha: 1).cgColor,   // índigo (baixo)
     ] as CFArray, locations: [0, 1])!
     ctx.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
     ctx.restoreGState()
 
-    // Anel com seta (atualização), em branco
-    let center = CGPoint(x: 512, y: 512)
-    let radius: CGFloat = 250
-    let line: CGFloat = 62
-    let startAngle: CGFloat = .pi * 0.62   // abertura no alto-esquerda
-    let endAngle: CGFloat = .pi * 0.62 + .pi * 1.62
-    ctx.setStrokeColor(NSColor.white.cgColor)
-    ctx.setLineWidth(line)
-    ctx.setLineCap(.round)
-    ctx.addArc(center: center, radius: radius, startAngle: endAngle, endAngle: startAngle, clockwise: true)
-    ctx.strokePath()
-
-    // Ponta da seta no fim do anel (sentido horário)
-    let tip = startAngle
-    let p = CGPoint(x: center.x + radius * cos(tip), y: center.y + radius * sin(tip))
-    let tangent = CGVector(dx: sin(tip), dy: -cos(tip))          // direção horária
-    let normal = CGVector(dx: cos(tip), dy: sin(tip))
-    let head: CGFloat = 120
-    let front = CGPoint(x: p.x + tangent.dx * head * 0.75, y: p.y + tangent.dy * head * 0.75)
-    let back = CGPoint(x: p.x - tangent.dx * head * 0.35, y: p.y - tangent.dy * head * 0.35)
-    ctx.beginPath()
-    ctx.move(to: front)
-    ctx.addLine(to: CGPoint(x: back.x + normal.dx * head * 0.62, y: back.y + normal.dy * head * 0.62))
-    ctx.addLine(to: CGPoint(x: back.x - normal.dx * head * 0.62, y: back.y - normal.dy * head * 0.62))
-    ctx.closePath()
+    // Brilho de quatro pontas (limpeza) com um "+" no alto à direita (Clean+)
+    func sparkle(_ c: CGPoint, _ r: CGFloat) {
+        let k: CGFloat = 0.16   // quanto as curvas puxam para o centro
+        let pts = [CGPoint(x: c.x, y: c.y + r), CGPoint(x: c.x + r, y: c.y),
+                   CGPoint(x: c.x, y: c.y - r), CGPoint(x: c.x - r, y: c.y)]
+        ctx.beginPath()
+        ctx.move(to: pts[0])
+        for i in 0..<4 {
+            let a = pts[i], b = pts[(i + 1) % 4]
+            let ctrl = CGPoint(x: c.x + (a.x + b.x - 2 * c.x) * k, y: c.y + (a.y + b.y - 2 * c.y) * k)
+            ctx.addQuadCurve(to: b, control: ctrl)
+        }
+        ctx.closePath()
+        ctx.fillPath()
+    }
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -8), blur: 30, color: NSColor.black.withAlphaComponent(0.22).cgColor)
     ctx.setFillColor(NSColor.white.cgColor)
-    ctx.setLineJoin(.round); ctx.setLineWidth(18)
-    ctx.drawPath(using: .fillStroke)
+    sparkle(CGPoint(x: 470, y: 470), 290)
+    ctx.setFillColor(NSColor.white.withAlphaComponent(0.85).cgColor)
+    sparkle(CGPoint(x: 300, y: 735), 70)
 
-    // Seta para baixo no centro (download)
-    ctx.setLineWidth(56)
-    ctx.move(to: CGPoint(x: 512, y: 640)); ctx.addLine(to: CGPoint(x: 512, y: 420))
+    // "+"
+    ctx.setStrokeColor(NSColor.white.cgColor)
+    ctx.setLineWidth(62)
+    ctx.setLineCap(.round)
+    let plus = CGPoint(x: 720, y: 720)
+    let arm: CGFloat = 92
+    ctx.move(to: CGPoint(x: plus.x - arm, y: plus.y)); ctx.addLine(to: CGPoint(x: plus.x + arm, y: plus.y))
+    ctx.move(to: CGPoint(x: plus.x, y: plus.y - arm)); ctx.addLine(to: CGPoint(x: plus.x, y: plus.y + arm))
     ctx.strokePath()
-    ctx.beginPath()
-    ctx.move(to: CGPoint(x: 512, y: 350))
-    ctx.addLine(to: CGPoint(x: 422, y: 452))
-    ctx.addLine(to: CGPoint(x: 602, y: 452))
-    ctx.closePath()
-    ctx.setLineWidth(22)
-    ctx.drawPath(using: .fillStroke)
+    ctx.restoreGState()
 
     NSGraphicsContext.restoreGraphicsState()
     return rep

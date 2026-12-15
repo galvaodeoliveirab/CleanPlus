@@ -23,7 +23,7 @@ enum InstallError: LocalizedError {
         case .appNotFoundInArchive: return "Não encontrei o app dentro do arquivo baixado."
         case .appStillRunning: return "O app continua aberto. Feche-o e tente de novo."
         case .permissionDenied:
-            return "O macOS bloqueou a troca do app. Libere o Atualizador em Ajustes do Sistema › Privacidade e Segurança › Gerenciamento de Apps."
+            return "O macOS bloqueou a troca do app. Libere o Clean+ em Ajustes do Sistema › Privacidade e Segurança › Gerenciamento de Apps."
         case .commandFailed(let m): return m
         }
     }

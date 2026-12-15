@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "Atualizador",
+    name: "CleanPlus",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "Atualizador", path: "Sources/Atualizador")
+        .executableTarget(name: "CleanPlus", path: "Sources/CleanPlus")
     ]
 )

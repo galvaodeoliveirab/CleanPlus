@@ -112,7 +112,7 @@ enum RecipeSource {
 
     private static func fetchJSON(_ url: URL) async throws -> Any {
         var req = URLRequest(url: url, timeoutInterval: 20)
-        req.setValue("Atualizador/0.3", forHTTPHeaderField: "User-Agent")
+        req.setValue("CleanPlus/0.3", forHTTPHeaderField: "User-Agent")
         let (data, _) = try await URLSession.shared.data(for: req)
         return try JSONSerialization.jsonObject(with: data)
     }

@@ -85,7 +85,7 @@ final class UpdatesModel: ObservableObject {
         content.title = fresh.count == 1
             ? "\(fresh[0].app.name) não tem fonte de atualização"
             : "\(fresh.count) apps novos sem fonte de atualização"
-        content.body = "O Atualizador ainda não sabe como atualizar \(newUnknownApps.joined(separator: ", ")). Clique com o botão direito no app e escolha “Copiar dados para criar receita”."
+        content.body = "O Clean+ ainda não sabe como atualizar \(newUnknownApps.joined(separator: ", ")). Clique com o botão direito no app e escolha “Copiar dados para criar receita”."
         UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
     }

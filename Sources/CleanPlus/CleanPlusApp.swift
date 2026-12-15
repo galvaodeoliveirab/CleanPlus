@@ -1,7 +1,7 @@
 import SwiftUI
 
 
-struct AtualizadorApp: App {
+struct CleanPlusApp: App {
     @StateObject private var model = UpdatesModel()
     @StateObject private var dashboard = DashboardModel()
     @StateObject private var junk = JunkModel()
@@ -11,7 +11,7 @@ struct AtualizadorApp: App {
     @StateObject private var usage = AppUsageModel()
 
     var body: some Scene {
-        Window("Atualizador", id: "main") {
+        Window("Clean+", id: "main") {
             RootView()
                 .environmentObject(model)
                 .environmentObject(dashboard)

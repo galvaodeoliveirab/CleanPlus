@@ -4,7 +4,7 @@ import Foundation
 enum RecipeHelper {
     static func report(for app: InstalledApp, status: CheckStatus) -> String {
         var lines = [
-            "Criar receita para o Atualizador:",
+            "Criar receita para o Clean+:",
             "App: \(app.name)",
             "Bundle ID: \(app.bundleID)",
             "Versão: \(app.shortVersion) (build \(app.buildVersion))",

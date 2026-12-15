@@ -79,7 +79,7 @@ enum Main {
         } else if let i = args.firstIndex(where: { $0 == "--verify" || $0 == "--install" }), i + 1 < args.count {
             runAsync { await install(named: args[i + 1], dryRun: args[i] == "--verify") }
         } else {
-            AtualizadorApp.main()
+            CleanPlusApp.main()
         }
     }
 

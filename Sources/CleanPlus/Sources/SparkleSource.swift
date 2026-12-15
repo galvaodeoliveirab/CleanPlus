@@ -17,7 +17,7 @@ enum SparkleSource {
 
     static func latest(for app: InstalledApp, feed: URL) async throws -> AvailableVersion? {
         var request = URLRequest(url: feed, timeoutInterval: 20)
-        request.setValue("Atualizador/0.1 Sparkle/2", forHTTPHeaderField: "User-Agent")
+        request.setValue("CleanPlus/0.3 Sparkle/2", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw URLError(.badServerResponse)

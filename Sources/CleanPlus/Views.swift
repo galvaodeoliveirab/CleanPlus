@@ -39,7 +39,7 @@ struct UpdatesView: View {
                     filter == .all ? "Nenhum app" : "Tudo certo",
                     systemImage: filter == .all ? "app.dashed" : "checkmark.seal",
                     description: Text(filter == .updates ? "Nenhum app precisa de atualização."
-                                      : filter == .unknown ? "O Atualizador sabe atualizar todos os seus apps." : "")
+                                      : filter == .unknown ? "O Clean+ sabe atualizar todos os seus apps." : "")
                 )
             } else {
                 List(visible) { entry in
@@ -304,7 +304,7 @@ struct MenuBarContent: View {
         Divider()
         Button("Verificar agora") { Task { await model.refresh() } }
             .disabled(model.isChecking)
-        Button("Abrir Atualizador") {
+        Button("Abrir Clean+") {
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
         }

@@ -27,7 +27,7 @@ final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked Sendabl
                 let session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
                 self.session = session
                 var request = URLRequest(url: url)
-                request.setValue("Atualizador/0.2", forHTTPHeaderField: "User-Agent")
+                request.setValue("CleanPlus/0.3", forHTTPHeaderField: "User-Agent")
                 session.downloadTask(with: request).resume()
             }
         } onCancel: {
