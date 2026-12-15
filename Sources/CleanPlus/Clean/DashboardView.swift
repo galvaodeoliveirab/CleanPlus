@@ -22,9 +22,10 @@ final class DashboardModel: ObservableObject {
         guard timer == nil else { return }
         refreshSlow()
         refreshFast()
+        refreshTrash()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, Self.windowIsOnScreen else { return }
                 self.refreshFast()
                 self.tick += 1
                 if self.tick % 5 == 0 { self.refreshSlow() }
@@ -47,13 +48,27 @@ final class DashboardModel: ObservableObject {
         }
     }
 
+    /// Só atualiza com a janela visível: minimizada ou escondida, o painel não gasta nada
+    private static var windowIsOnScreen: Bool {
+        NSApp.windows.contains { $0.isVisible && !$0.isMiniaturized && $0.occlusionState.contains(.visible) }
+    }
+
     func refreshSlow() {
         disk = SystemStats.disk()
         battery = SystemStats.battery()
         uptime = SystemStats.uptime
+    }
+
+    /// Medir o Lixo percorre todos os arquivos dele: só ao abrir o painel e depois de limpar,
+    /// nunca no relógio, e uma medição por vez
+    private var measuringTrash = false
+    func refreshTrash() {
+        guard !measuringTrash else { return }
+        measuringTrash = true
         Task {
-            let size = await Task.detached { SystemStats.trashSize() }.value
+            let size = await Task.detached(priority: .utility) { SystemStats.trashSize() }.value
             self.trashBytes = size
+            self.measuringTrash = false
         }
     }
 
@@ -69,6 +84,7 @@ final class DashboardModel: ObservableObject {
             alert.runModal()
         }
         refreshSlow()
+        refreshTrash()
     }
 }
 

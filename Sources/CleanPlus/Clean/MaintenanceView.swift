@@ -78,7 +78,12 @@ final class MaintenanceModel: ObservableObject {
         countSnapshots()
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refreshApps() }
+            Task { @MainActor in
+                // minimizada ou escondida: não mede nada
+                guard NSApp.windows.contains(where: { $0.isVisible && !$0.isMiniaturized && $0.occlusionState.contains(.visible) })
+                else { return }
+                self?.refreshApps()
+            }
         }
     }
 
