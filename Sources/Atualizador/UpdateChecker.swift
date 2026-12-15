@@ -1,0 +1,60 @@
+import Foundation
+
+/// Decide qual fonte usar para cada app, em ordem de confiabilidade:
+/// receita específica → App Store → Sparkle → Electron → catálogo Homebrew.
+/// Uma fonte com versão MAIS ANTIGA que a instalada é considerada desatualizada:
+/// o app passa para a próxima fonte e nunca diz "Em dia" com base nela.
+enum UpdateChecker {
+    static func check(_ app: InstalledApp) async -> CheckStatus {
+        var errors: [String] = []
+        var stale: [AvailableVersion] = []
+
+        func accept(_ v: AvailableVersion?) -> CheckStatus? {
+            guard let v else { return nil }
+            if v.isOlder { stale.append(v); return nil }
+            return v.isNewer ? .updateAvailable(v) : .upToDate(v)
+        }
+
+        if let recipe = RecipeSource.recipe(for: app.bundleID) {
+            do {
+                switch try await RecipeSource.check(app, recipe: recipe) {
+                case .managed(let note): return .managed(note)
+                case .version(let v): if let s = accept(v) { return s }
+                case nil: break
+                }
+            } catch { errors.append("Receita falhou") }
+        }
+
+        if app.isFromAppStore {
+            do {
+                switch try await AppStoreSource.latest(for: app) {
+                case .version(let v): if let s = accept(v) { return s }
+                case .universalApp: return .managed("Atualizado pela App Store (app universal iPhone/Mac)")
+                case nil: break
+                }
+            } catch { errors.append("App Store indisponível") }
+        }
+
+        if let feed = app.sparkleFeedURL {
+            do {
+                if let s = accept(try await SparkleSource.latest(for: app, feed: feed)) { return s }
+            } catch { errors.append("Feed Sparkle falhou") }
+        }
+
+        if ElectronSource.hasConfig(app) {
+            do {
+                if let s = accept(try await ElectronSource.latest(for: app)) { return s }
+            } catch { errors.append("Manifesto Electron falhou") }
+        }
+
+        do {
+            if let s = accept(try await HomebrewSource.shared.latest(for: app)) { return s }
+        } catch { errors.append("Homebrew indisponível") }
+
+        if let v = stale.first {
+            return .unknown("Fonte desatualizada (\(v.source.rawValue) tem \(v.version))")
+        }
+        if app.isFromAppStore && errors.isEmpty { return .unknown("Não encontrado na App Store") }
+        return .unknown(errors.first ?? "Sem fonte de atualização")
+    }
+}
