@@ -8,7 +8,7 @@ enum Filter: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-struct ContentView: View {
+struct UpdatesView: View {
     @EnvironmentObject var model: UpdatesModel
     @State private var filter: Filter = .all
     @State private var search = ""
@@ -49,10 +49,7 @@ struct ContentView: View {
             }
         }
         .searchable(text: $search, prompt: "Buscar app")
-        .sheet(item: $model.uninstallSession) { session in
-            UninstallSheet(session: session) { changed in model.closeUninstall(changed: changed) }
-                .interactiveDismissDisabled()
-        }
+        .navigationTitle("Atualizações")
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("Filtro", selection: $filter) {
@@ -64,7 +61,7 @@ struct ContentView: View {
                 Button {
                     model.startOrphanScan()
                 } label: {
-                    Label("Limpar sobras", systemImage: "sparkles")
+                    Label("Limpar sobras", systemImage: "puzzlepiece.extension")
                 }
                 .help("Procurar arquivos deixados por apps que você já removeu")
             }
@@ -78,7 +75,6 @@ struct ContentView: View {
                 .keyboardShortcut("r")
             }
         }
-        .frame(minWidth: 820, minHeight: 460)
     }
 
     private var newAppsBanner: some View {

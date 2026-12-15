@@ -35,6 +35,38 @@ enum Main {
                     return r.failures.isEmpty ? 0 : 2
                 } catch { print("ERRO: \(error.localizedDescription)"); return 2 }
             }
+        } else if args.contains("--diagnostico") {
+            // só lê: mostra o que o painel, a limpeza e os arquivos grandes encontrariam
+            runAsync {
+                let m = SystemStats.machine()
+                print("\(m.name) · \(m.chip) · \(m.cores) núcleos · \(m.osVersion)")
+                if let d = SystemStats.disk() {
+                    print("Disco: \(Bytes.format(d.free)) livres de \(Bytes.format(d.total)) (+\(Bytes.format(d.purgeable)) purgáveis)")
+                }
+                if let mem = SystemStats.memory() {
+                    print("Memória: \(Bytes.format(mem.used)) de \(Bytes.format(mem.total)) · apps \(Bytes.format(mem.app)) · fixa \(Bytes.format(mem.wired)) · comprimida \(Bytes.format(mem.compressed)) · pressão \(mem.pressure)")
+                }
+                if let b = SystemStats.battery() {
+                    print("Bateria: \(b.percent)% · saúde \(b.health.map { "\(Int($0 * 100))%" } ?? "?") · ciclos \(b.cycleCount.map(String.init) ?? "?")")
+                }
+                print("Lixo: \(SystemStats.trashSize().map(Bytes.format) ?? "sem acesso")")
+                print("\n== Limpeza")
+                for c in await JunkScanner.scan() {
+                    print("\(c.title): \(Bytes.format(c.selectedBytes)) marcados de \(Bytes.format(c.totalBytes)) (\(c.items.count) itens)")
+                    for i in c.items.prefix(4) { print("   \(i.selected ? "[x]" : "[ ]") \(i.name) — \(Bytes.format(i.size)) · \(i.detail)") }
+                }
+                print("\n== Arquivos grandes (> 100 MB)")
+                let files = await LargeFileScanner.scan(minBytes: 100_000_000)
+                for f in files.prefix(15) {
+                    print("   \(Bytes.format(f.size).padding(toLength: 9, withPad: " ", startingAt: 0)) \(f.url.path.abbreviatingHome) — \(f.advice.text)")
+                }
+                print("   total: \(files.count) arquivos")
+                print("\n== Inicialização")
+                for s in StartupScanner.scan() {
+                    print("   \(s.ownerName) [\(s.label)] \(s.scope.rawValue)\(s.isLoaded ? " · rodando" : "")\(s.isBroken ? " · PROGRAMA NÃO EXISTE" : "")")
+                }
+                return 0
+            }
         } else if args.contains("--sobras") {
             runAsync { printPlan(await LeftoverScanner.orphanPlan()); return 0 }
         } else if let i = args.firstIndex(of: "--receita"), i + 1 < args.count {

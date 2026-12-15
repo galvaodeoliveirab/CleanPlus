@@ -3,13 +3,23 @@ import SwiftUI
 
 struct AtualizadorApp: App {
     @StateObject private var model = UpdatesModel()
+    @StateObject private var dashboard = DashboardModel()
+    @StateObject private var junk = JunkModel()
+    @StateObject private var largeFiles = LargeFilesModel()
+    @StateObject private var startup = StartupModel()
+    @StateObject private var maintenance = MaintenanceModel()
 
     var body: some Scene {
         Window("Atualizador", id: "main") {
-            ContentView()
+            RootView()
                 .environmentObject(model)
+                .environmentObject(dashboard)
+                .environmentObject(junk)
+                .environmentObject(largeFiles)
+                .environmentObject(startup)
+                .environmentObject(maintenance)
         }
-        .defaultSize(width: 900, height: 620)
+        .defaultSize(width: 1100, height: 720)
 
         MenuBarExtra {
             MenuBarContent()
