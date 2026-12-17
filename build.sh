@@ -9,6 +9,7 @@ BIN="$(swift build -c release --show-bin-path)/CleanPlus"
 APP="build/Clean+.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+touch build/.metadata_never_index  # Spotlight não indexa a pasta de compilação
 cp "$BIN" "$APP/Contents/MacOS/CleanPlus"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
@@ -34,5 +35,7 @@ if [[ "${1:-}" == "--instalar" ]]; then
   [[ -d /Applications/Atualizador.app ]] && mv /Applications/Atualizador.app ~/.Trash/"Atualizador antigo $(date +%s).app"
   rm -rf "/Applications/Clean+.app"
   ditto "$APP" "/Applications/Clean+.app"
+  # tira a cópia da pasta build para o Mac não mostrar o app duas vezes (Launchpad/Spotlight)
+  rm -rf "$APP"
   echo "Instalado: /Applications/Clean+.app"
 fi
