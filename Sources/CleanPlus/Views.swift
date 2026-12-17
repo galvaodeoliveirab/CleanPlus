@@ -108,10 +108,19 @@ struct UpdatesView: View {
                     .fontWeight(.medium)
             }
             Spacer()
-            if !model.isChecking && model.installable.count > 1 {
-                Button("Atualizar todos (\(model.installable.count))") {
+            if !model.isChecking && model.hasAppStoreApps {
+                Button {
+                    model.openAppStoreUpdates()
+                } label: {
+                    Label("App Store", systemImage: "bag")
+                }
+                .help("Abre as atualizações da App Store (WhatsApp, Kindle e outros apps da loja)")
+            }
+            if !model.isChecking && model.updateAllCount > 0 {
+                Button("Atualizar todos") {
                     Task { await model.installAll() }
                 }
+                .buttonStyle(.borderedProminent)
                 .disabled(model.isInstallingAny)
             }
             if let last = model.lastChecked, !model.isChecking {
@@ -232,6 +241,10 @@ struct AppRow: View {
             Label("Em dia", systemImage: "checkmark")
                 .font(.caption)
                 .foregroundStyle(.green)
+        case .managed(let note) where entry.app.isFromAppStore:
+            Button("App Store") { model.openAppStoreUpdates() }
+                .controlSize(.small)
+                .help(note + ". Abre a aba Atualizações da App Store.")
         case .managed(let note):
             Label("Automático", systemImage: "arrow.triangle.2.circlepath")
                 .font(.caption)
@@ -295,7 +308,7 @@ struct MenuBarContent: View {
                     Task { await model.install(entry) }
                 }
             }
-            if model.installable.count > 1 {
+            if model.installable.count > 1 || model.hasAppStoreUpdates {
                 Divider()
                 Button("Atualizar todos") { Task { await model.installAll() } }
                     .disabled(model.isInstallingAny)

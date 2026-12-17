@@ -71,6 +71,13 @@ actor HomebrewSource {
             let buildOrder = VersionComparator.compare(parts[1], app.buildVersion)
             if buildOrder == .orderedSame {
                 isNewer = false; isOlder = false
+            } else if parts[1].split(separator: ".").count == app.buildVersion.split(separator: ".").count,
+                      app.buildVersion != app.shortVersion,
+                      short.split(separator: ".").first != app.shortVersion.split(separator: ".").first {
+                // Formatos de versão diferentes (Brave: "159.1.101.63" no app, "1.101.66.0" no Homebrew):
+                // a versão curta não dá para comparar, então vale o build ("201.63" × "201.66")
+                isNewer = buildOrder == .orderedDescending
+                isOlder = buildOrder == .orderedAscending
             } else if shortOrder == .orderedSame,
                       // mesmo formato (mesma quantidade de partes) e o build do app não é só a versão repetida
                       parts[1].split(separator: ".").count == app.buildVersion.split(separator: ".").count,

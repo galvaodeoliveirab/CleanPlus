@@ -126,10 +126,30 @@ final class UpdatesModel: ObservableObject {
 
     var isInstallingAny: Bool { installStates.values.contains(where: \.isBusy) }
 
+    /// Atualiza tudo o que dá direto daqui; o que é da App Store abre na página de atualizações da loja
     func installAll() async {
+        if hasAppStoreUpdates { openAppStoreUpdates() }
         for entry in installable where !installState(entry).isBusy {
             await install(entry)
         }
+    }
+
+    /// Botão "Atualizar todos": mostra quando há algo a atualizar aqui ou na App Store
+    var updateAllCount: Int { installable.count + (hasAppStoreUpdates ? 1 : 0) }
+
+    var hasAppStoreApps: Bool { entries.contains { $0.app.isFromAppStore } }
+
+    var hasAppStoreUpdates: Bool {
+        entries.contains { e in
+            guard case .updateAvailable(let v) = e.status else { return false }
+            return v.source == .appStore
+        }
+    }
+
+    /// A App Store não deixa outro app instalar atualizações dela: abre a aba Atualizações,
+    /// onde o "Atualizar Tudo" pega inclusive os apps universais (WhatsApp, Kindle…)
+    func openAppStoreUpdates() {
+        if let url = URL(string: "macappstore://showUpdatesPage") { NSWorkspace.shared.open(url) }
     }
 
     func install(_ entry: AppEntry) async {
