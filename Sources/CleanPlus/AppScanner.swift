@@ -34,6 +34,27 @@ enum AppScanner {
         }
     }
 
+    /// Apps cujo arquivo e Info.plist só têm um nome técnico (tudo minúsculo, sem espaço)
+    private static let knownNames: [String: String] = [
+        "com.logi.optionsplus": "Logi Options+",
+    ]
+
+    /// Nome para mostrar: o do Finder (já traduzido); se for só um nome técnico em
+    /// minúsculas (ex.: "logioptionsplus"), usa o nome do Info.plist ou um nome conhecido.
+    static func displayName(for url: URL, bundleID: String, info: [String: Any]) -> String {
+        if let known = knownNames[bundleID] { return known }
+        var finder = FileManager.default.displayName(atPath: url.path)
+        if finder.hasSuffix(".app") { finder = String(finder.dropLast(4)) }
+        guard finder == finder.lowercased() else { return finder }
+        for key in ["CFBundleDisplayName", "CFBundleName"] {
+            if let n = (info[key] as? String)?.trimmingCharacters(in: .whitespaces),
+               !n.isEmpty, n != n.lowercased() {
+                return n
+            }
+        }
+        return finder
+    }
+
     static func read(appAt url: URL) -> InstalledApp? {
         let plistURL = url.appendingPathComponent("Contents/Info.plist")
         guard let info = NSDictionary(contentsOf: plistURL) as? [String: Any],
@@ -57,7 +78,7 @@ enum AppScanner {
 
         return InstalledApp(
             url: url,
-            name: url.deletingPathExtension().lastPathComponent,
+            name: displayName(for: url, bundleID: bundleID, info: info),
             bundleID: bundleID,
             shortVersion: short,
             buildVersion: build,

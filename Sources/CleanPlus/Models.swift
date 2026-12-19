@@ -63,6 +63,8 @@ enum CheckStatus: Hashable, Sendable {
     case updateAvailable(AvailableVersion)
     /// O app se atualiza sozinho por um mecanismo próprio (ex.: Microsoft AutoUpdate)
     case managed(String)
+    /// App compilado neste Mac (bundle ID "local.…"): não há versão publicada
+    case local(String)
     case unknown(String)
 
     var available: AvailableVersion? {
@@ -88,7 +90,7 @@ enum CheckStatus: Hashable, Sendable {
         case .updateAvailable: return 0
         case .checking, .pending: return 1
         case .upToDate: return 2
-        case .managed: return 3
+        case .managed, .local: return 3
         case .unknown: return 4
         }
     }

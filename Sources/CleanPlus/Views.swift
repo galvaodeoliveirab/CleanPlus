@@ -186,9 +186,13 @@ struct AppRow: View {
             Text("\(entry.app.displayVersion) · \(reason)")
                 .font(.caption)
                 .foregroundStyle(reason.hasPrefix("Fonte desatualizada") ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-        case .managed(let note):
+        case .managed(let note), .local(let note):
             Text("\(entry.app.displayVersion) · \(note)")
                 .font(.caption).foregroundStyle(.secondary)
+        case .upToDate(let v) where v.isOlder:
+            Text("\(entry.app.displayVersion) · mais nova que a do \(v.source.rawValue) (\(v.version))")
+                .font(.caption).foregroundStyle(.secondary)
+                .help("O app se atualizou antes de o catálogo acompanhar.")
         default:
             Text(entry.app.displayVersion)
                 .font(.caption).foregroundStyle(.secondary)
@@ -250,6 +254,11 @@ struct AppRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .help(note)
+        case .local(let note):
+            Label("Local", systemImage: "hammer")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .help(note + ". Para atualizar, recompile o projeto.")
         case .unknown:
             Image(systemName: "questionmark.circle")
                 .foregroundStyle(.tertiary)

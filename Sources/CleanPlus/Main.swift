@@ -113,7 +113,9 @@ enum Main {
                     let result: String
                     switch status {
                     case .updateAvailable(let v): result = "ATUALIZAR → \(v.version) [\(v.source.rawValue)]"
+                    case .upToDate(let v) where v.isOlder: result = "em dia (instalada é mais nova que \(v.source.rawValue) \(v.version))"
                     case .upToDate(let v): result = "em dia (\(v.version)) [\(v.source.rawValue)]"
+                    case .local(let n): result = "local: \(n)"
                     case .unknown(let r): result = "? \(r)"
                     case .managed(let n): result = "auto: \(n)"
                     default: result = "-"

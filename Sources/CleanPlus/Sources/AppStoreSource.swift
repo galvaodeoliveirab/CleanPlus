@@ -8,13 +8,14 @@ import Foundation
 enum AppStoreSource {
     enum Result {
         case version(AvailableVersion)
-        /// Só existe o registro do iPhone/iPad: a versão do Mac não é pública
-        case universalApp(pageURL: URL?)
+        /// Só existe o registro do iPhone/iPad (app universal). A versão desse registro
+        /// costuma ser a mesma do app de Mac, então serve de referência.
+        case universalApp(pageURL: URL?, version: String?)
     }
 
     static func latest(for app: InstalledApp) async throws -> Result? {
         let country = Locale.current.region?.identifier.lowercased() ?? "us"
-        var universal: URL??
+        var universal: (page: URL?, version: String?)?
 
         for c in Array(Set([country, "us"])) {
             guard let result = try await lookup(bundleID: app.bundleID, country: c) else { continue }
@@ -22,7 +23,8 @@ enum AppStoreSource {
                 .flatMap { URL(string: $0.replacingOccurrences(of: "https://", with: "macappstore://")) }
 
             guard result["kind"] as? String == "mac-software" else {
-                universal = .some(page)
+                let v = (result["version"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+                if universal == nil || universal?.version == nil { universal = (page, v) }
                 continue
             }
             let version = result["version"] as? String ?? ""
@@ -45,7 +47,7 @@ enum AppStoreSource {
                 isOlder: order == .orderedAscending
             ))
         }
-        if let universal { return .universalApp(pageURL: universal) }
+        if let universal { return .universalApp(pageURL: universal.page, version: universal.version) }
         return nil
     }
 

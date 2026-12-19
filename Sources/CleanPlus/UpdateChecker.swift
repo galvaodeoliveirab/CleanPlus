@@ -19,7 +19,7 @@ enum UpdateChecker {
         // não têm versão publicada em lugar nenhum: nunca procurar em catálogos, para não
         // confundir com outro app de mesmo nome.
         if app.bundleID.hasPrefix("local.") {
-            return .managed("Compilado neste Mac (atualize pelo projeto)")
+            return .local("Compilado neste Mac (atualize pelo projeto)")
         }
 
         if let recipe = RecipeSource.recipe(for: app.bundleID) {
@@ -36,7 +36,15 @@ enum UpdateChecker {
             do {
                 switch try await AppStoreSource.latest(for: app) {
                 case .version(let v): if let s = accept(v) { return s }
-                case .universalApp: return .managed("Atualizado pela App Store (app universal iPhone/Mac)")
+                case .universalApp(let page, let version?):
+                    let order = VersionComparator.compare(version, app.shortVersion)
+                    let v = AvailableVersion(version: version, source: .appStore,
+                                             isNewer: order == .orderedDescending,
+                                             downloadURL: nil, pageURL: page,
+                                             isOlder: order == .orderedAscending)
+                    return v.isNewer ? .updateAvailable(v) : .upToDate(v)
+                case .universalApp:
+                    return .managed("Atualizado pela App Store (app universal iPhone/Mac)")
                 case nil: break
                 }
             } catch { errors.append("App Store indisponível") }
@@ -58,9 +66,9 @@ enum UpdateChecker {
             if let s = accept(try await HomebrewSource.shared.latest(for: app)) { return s }
         } catch { errors.append("Homebrew indisponível") }
 
-        if let v = stale.first {
-            return .unknown("Fonte desatualizada (\(v.source.rawValue) tem \(v.version))")
-        }
+        // A versão instalada é MAIS NOVA que a do catálogo (ex.: Claude e Gemini se
+        // atualizam sozinhos antes de o Homebrew acompanhar): está em dia.
+        if let v = stale.first { return .upToDate(v) }
         if app.isFromAppStore && errors.isEmpty { return .unknown("Não encontrado na App Store") }
         return .unknown(errors.first ?? "Sem fonte de atualização")
     }
