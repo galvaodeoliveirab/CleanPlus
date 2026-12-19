@@ -15,6 +15,13 @@ enum UpdateChecker {
             return v.isNewer ? .updateAvailable(v) : .upToDate(v)
         }
 
+        // Apps compilados no próprio Mac (identificador "local.…", ex.: SmoothScroll, Recorte)
+        // não têm versão publicada em lugar nenhum: nunca procurar em catálogos, para não
+        // confundir com outro app de mesmo nome.
+        if app.bundleID.hasPrefix("local.") {
+            return .managed("Compilado neste Mac (atualize pelo projeto)")
+        }
+
         if let recipe = RecipeSource.recipe(for: app.bundleID) {
             do {
                 switch try await RecipeSource.check(app, recipe: recipe) {

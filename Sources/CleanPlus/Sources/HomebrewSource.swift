@@ -17,6 +17,16 @@ actor HomebrewSource {
         var launchdLabels: [String] = []
         /// Recibos de instalação .pkg
         var pkgIDs: [String] = []
+        /// Identificadores (bundle IDs) que o cask menciona: "quit", "pkgutil" e caminhos de limpeza
+        var knownIDs: Set<String> = []
+
+        /// O cask achado pelo NOME é mesmo deste app? Se o cask cita identificadores
+        /// e nenhum é o do app, é outro app com o mesmo nome (ex.: dois "SmoothScroll").
+        func matches(_ app: InstalledApp) -> Bool {
+            let id = app.bundleID.lowercased()
+            if knownIDs.isEmpty || knownIDs.contains(id) { return true }
+            return cleanupPaths.contains { $0.lowercased().contains(id) }
+        }
     }
 
     static let shared = HomebrewSource()
@@ -39,7 +49,13 @@ actor HomebrewSource {
     /// Cask correspondente ao app (pelo nome do .app ou bundle ID)
     func cask(for app: InstalledApp) async -> Cask? {
         try? await ensureLoaded()
-        return byAppName[app.fileName.lowercased()] ?? byBundleID[app.bundleID]
+        return match(app)
+    }
+
+    private func match(_ app: InstalledApp) -> Cask? {
+        if let c = byBundleID[app.bundleID] { return c }
+        if let c = byAppName[app.fileName.lowercased()], c.matches(app) { return c }
+        return nil
     }
 
     /// Todos os casks indexados por bundle ID (para identificar sobras de apps removidos)
@@ -50,7 +66,7 @@ actor HomebrewSource {
 
     func latest(for app: InstalledApp) async throws -> AvailableVersion? {
         try await ensureLoaded()
-        guard let cask = byAppName[app.fileName.lowercased()] ?? byBundleID[app.bundleID] else {
+        guard let cask = match(app) else {
             return nil
         }
         // Versões do cask podem vir como "1.2.3,4567" (versão,build)
@@ -194,6 +210,26 @@ actor HomebrewSource {
                 }
             }
 
+            var ids = Set((labels + pkgs).map { $0.lowercased() })
+            for artifact in raw["artifacts"] as? [[String: Any]] ?? [] {
+                for u in artifact["uninstall"] as? [[String: Any]] ?? [] {
+                    ids.formUnion(strings(u["quit"]).map { $0.lowercased() })
+                }
+            }
+            // Identificadores nos caminhos de limpeza (ex.: ~/Library/Preferences/com.x.App.plist)
+            let idPattern = try! NSRegularExpression(pattern: #"(?:^|/)([a-z0-9-]+(?:\.[a-z0-9-]+){2,})(?:\.plist|\.savedstate|/|$)"#,
+                                                     options: [.caseInsensitive])
+            for path in cleanup {
+                let ns = path as NSString
+                for m in idPattern.matches(in: path, range: NSRange(location: 0, length: ns.length)) {
+                    var id = ns.substring(with: m.range(at: 1)).lowercased()
+                    for suffix in [".plist", ".savedstate", ".binarycookies"] where id.hasSuffix(suffix) {
+                        id.removeLast(suffix.count)
+                    }
+                    ids.insert(id)
+                }
+            }
+
             let cask = Cask(
                 token: token,
                 version: version,
@@ -203,7 +239,8 @@ actor HomebrewSource {
                 cleanupPaths: cleanup,
                 rmdirPaths: rmdirs,
                 launchdLabels: labels,
-                pkgIDs: pkgs
+                pkgIDs: pkgs,
+                knownIDs: ids
             )
             // Variantes como "firefox@beta" só entram se não houver a principal
             let isVariant = token.contains("@")
