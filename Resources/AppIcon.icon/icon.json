@@ -1,0 +1,43 @@
+{
+  "fill" : "automatic",
+  "groups" : [
+    {
+      "layers" : [
+        { "name" : "sparkles", "image-name" : "sparkles.png", "glass" : true }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.5 },
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    },
+    {
+      "layers" : [
+        {
+          "name" : "plus",
+          "image-name-specializations" : [
+            { "value" : "plus.png" },
+            { "appearance" : "dark", "value" : "plus-dark.png" }
+          ],
+          "glass" : true
+        }
+      ],
+      "shadow" : { "kind" : "layer-color", "opacity" : 0.6 },
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    },
+    {
+      "layers" : [
+        {
+          "name" : "background",
+          "image-name-specializations" : [
+            { "value" : "background.png" },
+            { "appearance" : "dark", "value" : "background-dark.png" }
+          ],
+          "glass" : false
+        }
+      ],
+      "shadow" : { "kind" : "none", "opacity" : 0.5 },
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : [ "macOS" ]
+  }
+}

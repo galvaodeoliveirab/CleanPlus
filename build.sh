@@ -12,7 +12,16 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 touch build/.metadata_never_index  # Spotlight não indexa a pasta de compilação
 cp "$BIN" "$APP/Contents/MacOS/CleanPlus"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# Ícone em camadas (Icon Composer): o Dock troca sozinho entre claro, escuro, transparente e colorido.
+# Sem o actool (Xcode), usa o .icns fixo.
+if xcrun --find actool >/dev/null 2>&1 && xcrun actool Resources/AppIcon.icon \
+     --compile "$APP/Contents/Resources" --platform macosx --minimum-deployment-target 14.0 \
+     --app-icon AppIcon --output-partial-info-plist build/icon-partial.plist >/dev/null; then
+  echo "Ícone compilado (Assets.car)"
+else
+  cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+  echo "actool indisponível: usando AppIcon.icns fixo"
+fi
 
 # Assina com o certificado Apple Development do Mac (identidade estável: o macOS
 # mantém permissões como o Acesso Total ao Disco entre builds). Sem ele, ad-hoc.
