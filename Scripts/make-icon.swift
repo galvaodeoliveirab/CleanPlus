@@ -1,5 +1,5 @@
 // Desenha o ícone do Clean+ e gera:
-//  - Resources/AppIcon.icon  → documento do Icon Composer (camadas, versões clara e escura)
+//  - Resources/AppIcon.icon  → documento do Icon Composer (camadas; o macOS gera escuro, transparente e colorido)
 //  - Resources/AppIcon.icns  → ícone fixo, usado só como reserva
 //  - Resources/AppIcon-1024.png
 // Uso: swift Scripts/make-icon.swift
@@ -45,36 +45,34 @@ let plus: CGPath = {
 
 // MARK: - Camadas
 
-/// Fundo azul-noturno (claro) ou quase preto (escuro), com brilho no centro
-func drawBackground(_ ctx: CGContext, dark: Bool) {
+/// Fundo azul-noturno com brilho no centro (só no .icns; no ícone em camadas é o preenchimento)
+func drawBackground(_ ctx: CGContext) {
     ctx.saveGState()
     ctx.addPath(shape); ctx.clip()
-    let colors = dark ? [rgb(0x151A33), rgb(0x07071A)] : [rgb(0x1B2B6B), rgb(0x120B3D)]
-    ctx.drawLinearGradient(grad(colors), start: CGPoint(x: 300, y: 924), end: CGPoint(x: 724, y: 100), options: extend)
-    let glow = dark ? rgb(0x3B5BDB, 0.35) : rgb(0x4F7BFF, 0.55)
+    ctx.drawLinearGradient(grad([rgb(0x1B2B6B), rgb(0x120B3D)]), start: CGPoint(x: 300, y: 924), end: CGPoint(x: 724, y: 100), options: extend)
+    let glow = rgb(0x4F7BFF, 0.55)
     ctx.drawRadialGradient(grad([glow, glow.copy(alpha: 0)!]), startCenter: CGPoint(x: 512, y: 560), startRadius: 0,
                            endCenter: CGPoint(x: 512, y: 560), endRadius: 430, options: [])
-    ctx.drawLinearGradient(grad([rgb(0xFFFFFF, dark ? 0.08 : 0.18), rgb(0xFFFFFF, 0)]),
+    ctx.drawLinearGradient(grad([rgb(0xFFFFFF, 0.18), rgb(0xFFFFFF, 0)]),
                            start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 640), options: [])
     ctx.restoreGState()
 }
 
-/// "+" de vidro (Clean+). No escuro, cores mais vivas para brilhar sobre o fundo preto.
-func drawPlus(_ ctx: CGContext, dark: Bool, shadow: Bool) {
+/// "+" de vidro (Clean+)
+func drawPlus(_ ctx: CGContext, shadow: Bool) {
     if shadow {
         ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -18), blur: 40, color: rgb(0x000018, dark ? 0.8 : 0.55))
+        ctx.setShadow(offset: CGSize(width: 0, height: -18), blur: 40, color: rgb(0x000018, 0.55))
         ctx.addPath(plus); ctx.setFillColor(rgb(0x6EE7F9)); ctx.fillPath()
         ctx.restoreGState()
     }
     ctx.saveGState()
     ctx.addPath(plus); ctx.clip()
-    let colors = dark ? [rgb(0x67E8F9), rgb(0x3B82F6), rgb(0xA855F7)] : [rgb(0x7DF3FF), rgb(0x5B8CFF), rgb(0x8B5CF6)]
-    ctx.drawLinearGradient(grad(colors, [0, 0.55, 1]),
+    ctx.drawLinearGradient(grad([rgb(0x7DF3FF), rgb(0x5B8CFF), rgb(0x8B5CF6)], [0, 0.55, 1]),
                            start: CGPoint(x: 260, y: 770), end: CGPoint(x: 770, y: 230), options: extend)
-    ctx.drawLinearGradient(grad([rgb(0xFFFFFF, dark ? 0.35 : 0.55), rgb(0xFFFFFF, 0)]),
+    ctx.drawLinearGradient(grad([rgb(0xFFFFFF, 0.55), rgb(0xFFFFFF, 0)]),
                            start: CGPoint(x: 512, y: 770), end: CGPoint(x: 512, y: 520), options: [])
-    ctx.addPath(plus); ctx.setStrokeColor(rgb(0xFFFFFF, dark ? 0.45 : 0.6)); ctx.setLineWidth(8); ctx.strokePath()
+    ctx.addPath(plus); ctx.setStrokeColor(rgb(0xFFFFFF, 0.6)); ctx.setLineWidth(8); ctx.strokePath()
     ctx.restoreGState()
 }
 
@@ -126,11 +124,11 @@ func flatIcon(size: Int) -> NSBitmapImageRep {
         ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: rgb(0, 0.35))
         ctx.addPath(shape); ctx.setFillColor(rgb(0)); ctx.fillPath()
         ctx.restoreGState()
-        drawBackground(ctx, dark: false)
+        drawBackground(ctx)
         ctx.saveGState(); ctx.addPath(shape); ctx.clip()
         ctx.addPath(shape); ctx.setStrokeColor(rgb(0xFFFFFF, 0.22)); ctx.setLineWidth(6); ctx.strokePath()
         ctx.restoreGState()
-        drawPlus(ctx, dark: false, shadow: true)
+        drawPlus(ctx, shadow: true)
         drawSparkles(ctx, glow: true)
     }
 }
@@ -165,22 +163,23 @@ task.arguments = ["-c", "icns", iconset.path, "-o", icns]
 try! task.run(); task.waitUntilExit()
 guard task.terminationStatus == 0 else { fatalError("iconutil falhou") }
 
-// MARK: - Documento do Icon Composer (claro + escuro)
+// MARK: - Documento do Icon Composer
+// O fundo azul-noturno é o preenchimento do próprio ícone. No modo escuro, transparente e colorido
+// o macOS troca esse fundo pelo dele (como nos apps da Apple) e mantém o "+" e os brilhos por cima.
 
 let doc = root.appendingPathComponent("Resources/AppIcon.icon")
 let assets = doc.appendingPathComponent("Assets")
 try? fm.removeItem(at: doc)
 try! fm.createDirectory(at: assets, withIntermediateDirectories: true)
 
-writePNG(layer { drawBackground($0, dark: false) }, assets.appendingPathComponent("background.png"))
-writePNG(layer { drawBackground($0, dark: true) }, assets.appendingPathComponent("background-dark.png"))
-writePNG(layer { drawPlus($0, dark: false, shadow: false) }, assets.appendingPathComponent("plus.png"))
-writePNG(layer { drawPlus($0, dark: true, shadow: false) }, assets.appendingPathComponent("plus-dark.png"))
+writePNG(layer { drawPlus($0, shadow: false) }, assets.appendingPathComponent("plus.png"))
 writePNG(layer { drawSparkles($0, glow: false) }, assets.appendingPathComponent("sparkles.png"))
 
 let json = """
 {
-  "fill" : "automatic",
+  "fill" : {
+    "automatic-gradient" : "extended-srgb:0.10588,0.16863,0.41961,1.00000"
+  },
   "groups" : [
     {
       "layers" : [
@@ -191,30 +190,9 @@ let json = """
     },
     {
       "layers" : [
-        {
-          "name" : "plus",
-          "image-name-specializations" : [
-            { "value" : "plus.png" },
-            { "appearance" : "dark", "value" : "plus-dark.png" }
-          ],
-          "glass" : true
-        }
+        { "name" : "plus", "image-name" : "plus.png", "glass" : true }
       ],
       "shadow" : { "kind" : "layer-color", "opacity" : 0.6 },
-      "translucency" : { "enabled" : false, "value" : 0.5 }
-    },
-    {
-      "layers" : [
-        {
-          "name" : "background",
-          "image-name-specializations" : [
-            { "value" : "background.png" },
-            { "appearance" : "dark", "value" : "background-dark.png" }
-          ],
-          "glass" : false
-        }
-      ],
-      "shadow" : { "kind" : "none", "opacity" : 0.5 },
       "translucency" : { "enabled" : false, "value" : 0.5 }
     }
   ],
